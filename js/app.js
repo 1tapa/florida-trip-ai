@@ -11,7 +11,7 @@
     { id: "inicio", label: "Início", icon: "home" },
     { id: "roteiro", label: "Roteiro", icon: "route" },
     { id: "checklist", label: "Checklist", icon: "checklist" },
-    { id: "cambio", label: "Câmbio", icon: "dollar" },
+    { id: "carteira", label: "Carteira", icon: "wallet" },
     { id: "concierge", label: "Concierge", icon: "bell" },
     { id: "mais", label: "Mais", icon: "more" }
   ];

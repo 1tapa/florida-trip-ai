@@ -85,4 +85,4 @@ Ajustes → Avisos no celular liga notificações de **filas e atrações dos pa
 
 ## Carteira
 
-Mais → Carteira guarda o orçamento da viagem em dólar, dividido em envelopes: gastos do casal (celulares, comida, estacionamento e combustível, margem) e pessoais (um para o Leo, outro para a Camily). Cada gasto lançado informa o envelope e a forma de pagamento (Wise, dinheiro ou cartão brasileiro), e a tela mostra quanto resta em cada envelope e em cada saldo. Gastos "fora do orçamento" ficam registrados sem descontar dos envelopes. Os valores e os gastos sincronizam entre os dois aparelhos.
+A aba Carteira, na barra inferior, guarda o orçamento da viagem em dólar, dividido em envelopes: gastos do casal (celulares, comida, estacionamento e combustível, margem) e pessoais (um para o Leo, outro para a Camily). Cada gasto lançado informa o envelope e a forma de pagamento (Wise, dinheiro ou cartão brasileiro), e a tela mostra quanto resta em cada envelope e em cada saldo. Gastos "fora do orçamento" ficam registrados sem descontar dos envelopes. Os valores e os gastos sincronizam entre os dois aparelhos.
