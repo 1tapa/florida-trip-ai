@@ -8,7 +8,7 @@
   const ENVS = FT.ENVELOPES, PAYS = FT.PAY_METHODS, GROUPS = FT.ENV_GROUPS, PEOPLE = FT.WALLET_PEOPLE;
   const WHO_KEY = "floridaTripAI_walwho"; // qual carteira este aparelho abre primeiro
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
-  const ui = { who: PEOPLE.some(p => p.id === safe(() => localStorage.getItem(WHO_KEY))) ? localStorage.getItem(WHO_KEY) : "leo", env: "comida", pay: "wise", filter: "", all: false, draft: null, scan: "" };
+  const ui = { who: PEOPLE.some(p => p.id === safe(() => localStorage.getItem(WHO_KEY))) ? localStorage.getItem(WHO_KEY) : "leo", env: "comida", pay: "wise", filter: "", all: false, adj: false, draft: null, scan: "" };
 
   const usd = n => (n < 0 ? "− " : "") + "US$ " + Math.abs(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const usd0 = n => (n < 0 ? "− " : "") + "US$ " + Math.round(Math.abs(Number(n) || 0)).toLocaleString("pt-BR");
@@ -155,15 +155,49 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
       <section class="section"><div class="section__head"><h2 class="h-section">Gastos de ${esc(nome)}</h2>${ui.filter ? `<button class="wal-link" type="button" data-act="wal-filter" data-v="">${esc(names[ui.filter])}: ver todos</button>` : `<span class="small muted">${mine.length}</span>`}</div>
         ${rows ? `<ul class="wal-list">${rows}</ul>` : `<p class="wal-empty">Nenhum gasto${ui.filter ? " deste tipo" : ""} ainda. Digite o valor acima e toque em Lançar.</p>`}
         ${shown.length > cap ? (cap === 5 ? `<button class="btn btn--quiet wal-more" type="button" data-act="wal-all">Ver os ${shown.length} gastos</button>` : `<p class="small muted" style="margin-top:8px">Mostrando os 80 mais recentes de ${shown.length}.</p>`) : ""}</section>
-      <section class="section"><details class="alt"><summary>Ajustar saldo e orçamento de ${esc(nome)}${icon("chev-d")}</summary><div style="padding-bottom:14px">
-        <label class="row" style="gap:10px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" data-act="wal-free" ${w.free ? "checked" : ""} style="margin-top:3px"><span><strong>Saldo livre</strong><br><span class="small muted">Sem dividir em envelopes: o limite é o saldo da carteira.</span></span></label>
-        <p class="small muted">${w.free ? "" : diff === 0 ? "Os envelopes somam exatamente o saldo desta carteira. " : diff > 0 ? `Há ${usd0(diff)} no saldo sem envelope. ` : `Os envelopes passam ${usd0(-diff)} do saldo desta carteira. `}Somando as duas carteiras, o saldo inicial é de ${usd0(all2.funds)}.</p>
-        <div class="wal-form2"><div><label class="label" for="walCash">Dinheiro no início</label><input class="field" id="walCash" data-act="wal-cash" inputmode="decimal" value="${esc(String(w.cash))}"></div>
-        <div><label class="label" for="walWise">Wise no início</label><input class="field" id="walWise" data-act="wal-wise" inputmode="decimal" value="${esc(String(w.wise))}"></div>
-        ${w.free ? "" : ENVS.map(e => `<div><label class="label" for="walE-${esc(e.id)}">${esc(shortOf(e.id))}</label><input class="field" id="walE-${esc(e.id)}" data-act="wal-plan" data-env="${esc(e.id)}" inputmode="decimal" value="${esc(String(w.env[e.id] || 0))}"></div>`).join("")}</div>
-        <p class="small muted" style="margin-top:12px">Valores em dólar. Este aparelho abre a Carteira e a lista de Compras de ${esc(nome)}. Gasto dos dois? Lance metade em cada carteira. A foto do recibo vai para a OpenAI com a chave do Concierge e nada é lançado sem você confirmar. <a href="#/cambio">Converter para reais</a></p>
-      </div></details></section>`;
+      <section class="section" id="walCfg">${ui.adj ? `<form class="wal-cfg" data-form="wal-cfg" autocomplete="off">
+        <div class="wal-add__top"><h2 class="wal-add__title">Saldo e orçamento de ${esc(nome)}</h2><button class="wal-link" type="button" data-act="wal-adj">Fechar</button></div>
+        <span class="wal-lbl">Quanto ${esc(nome)} leva (US$)</span>
+        <div class="wal-form2"><label class="wal-f"><span>Dinheiro</span><input class="field" id="walCash" name="cash" inputmode="decimal" value="${esc(String(w.cash))}"></label>
+          <label class="wal-f"><span>Wise</span><input class="field" id="walWise" name="wise" inputmode="decimal" value="${esc(String(w.wise))}"></label></div>
+        <label class="wal-free"><input type="checkbox" data-act="wal-free" ${w.free ? "checked" : ""}><span><strong>Saldo livre</strong>, sem dividir em envelopes</span></label>
+        ${w.free ? "" : `<span class="wal-lbl">Envelopes (US$)</span><div class="wal-form2">${ENVS.map(e => `<label class="wal-f"><span>${esc(shortOf(e.id))}</span><input class="field" name="env-${esc(e.id)}" data-walenv inputmode="decimal" value="${esc(String(w.env[e.id] || 0))}"></label>`).join("")}</div>`}
+        <p class="wal-sum" id="walSum" role="status"></p>
+        <button class="btn btn--primary wal-go" type="submit">Salvar</button>
+        <p class="small muted" style="margin-top:12px">Este aparelho abre a Carteira e a lista de Compras de ${esc(nome)}. Gasto dos dois? Lance metade em cada carteira. A foto do recibo vai para a OpenAI com a chave do Concierge e nada é lançado sem você confirmar. <a href="#/cambio">Converter para reais</a></p>
+      </form>` : `<button class="btn wal-more" type="button" data-act="wal-adj">${icon("sliders")} Ajustar saldo e orçamento de ${esc(nome)}</button>`}</section>`;
   }
+
+  /* Soma ao vivo no painel de ajuste: mostra se os envelopes fecham com o saldo. */
+  function cfgSum() {
+    const f = document.querySelector('[data-form="wal-cfg"]'), out = f && f.querySelector("#walSum"); if (!out) return;
+    const v = n => { const x = num(f.querySelector(`[name="${n}"]`).value); return x >= 0 ? x : 0; };
+    const funds = v("cash") + v("wise"), envs = [...f.querySelectorAll("[data-walenv]")];
+    if (!envs.length) { out.textContent = `Saldo de ${usd0(funds)}, livre para gastar.`; out.className = "wal-sum"; return; }
+    const plan = envs.reduce((n, i) => { const x = num(i.value); return n + (x >= 0 ? x : 0); }, 0), diff = funds - plan;
+    out.textContent = `Saldo ${usd0(funds)}, envelopes ${usd0(plan)}. ` + (diff === 0 ? "Fecha certinho." : diff > 0 ? `Sobram ${usd0(diff)} sem envelope.` : `Os envelopes passam ${usd0(-diff)} do saldo.`);
+    out.className = "wal-sum" + (diff < 0 ? " is-over" : diff === 0 ? " is-ok" : "");
+  }
+  document.addEventListener("input", ev => { if (ev.target.closest && ev.target.closest('[data-form="wal-cfg"]')) cfgSum(); });
+
+  /* Divisão combinada: US$ 6.500 no total, dos quais US$ 1.200 vão para a Camily, que já tem US$ 170.
+   * Só mexe em carteiras que ainda estão com a divisão antiga (meio a meio), então roda uma vez. */
+  const OLD_ENV = { celulares: 1200, comida: 500, carro: 150, margem: 200, compras: 1200 };
+  function applySplit() {
+    const st = S(), l = st.wallet.leo, c = st.wallet.camily, P = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+    if (!l || !c || !P.leo || !P.leo.env || !ENVS.every(e => (l.env[e.id] || 0) === OLD_ENV[e.id])) return false;
+    store.update(s => {
+      const L = s.wallet.leo, C = s.wallet.camily;
+      Object.assign(L.env, P.leo.env); L.free = false;
+      if (L.cash + L.wise === 6500 && L.wise >= 1200) L.wise -= 1200; else { L.cash = P.leo.cash; L.wise = P.leo.wise; }
+      if (C.cash + C.wise !== P.camily.cash + P.camily.wise) { C.cash = P.camily.cash; C.wise = P.camily.wise; }
+      C.free = true;
+    });
+    return true;
+  }
+  const afterSync = () => { if (applySplit() && location.hash === "#/carteira") render(); };
+  if (FT.sync) { const p0 = FT.sync.onReady; FT.sync.onReady = () => { if (p0) p0(); afterSync(); }; }
+  setTimeout(() => { if (!FT.sync || !FT.sync.status || FT.sync.status === "off") afterSync(); }, 0);
 
   /* Troca o tipo ou a forma de pagamento sem redesenhar, para não apagar o valor digitado. */
   function setPick(kind, v) {
@@ -180,10 +214,11 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
       if (PEOPLE.some(p => p.id === el.dataset.who)) { ui.who = el.dataset.who; ui.filter = ""; ui.all = false; safe(() => localStorage.setItem(WHO_KEY, ui.who)); render(); }
       return true;
     }
-    if (act === "wal-free") { store.update(s => { s.wallet[ui.who].free = !!el.checked; }); render(); return true; }
+    if (act === "wal-free") { store.update(s => { s.wallet[ui.who].free = !!el.checked; }); render(); cfgSum(); return true; }
     if (act === "wal-env") { setPick("env", el.dataset.v); if (el.dataset.v === "fora") setPick("pay", "cartao"); return true; }
     if (act === "wal-pay") { setPick("pay", el.dataset.v); return true; }
     if (act === "wal-filter") { const v = el.dataset.v || ""; ui.filter = ui.filter === v ? "" : v; render(); return true; }
+    if (act === "wal-adj") { ui.adj = !ui.adj; render(); if (ui.adj) { cfgSum(); const el2 = document.getElementById("walCfg"); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: "start" }); } return true; }
     if (act === "wal-all") { ui.all = true; render(); return true; }
     if (act === "wal-clear") { ui.draft = null; ui.scan = ""; render(); return true; }
     if (act === "wal-del") {
@@ -197,16 +232,16 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
     const v = el.value;
     switch (act) {
       case "wal-scan": { const f = el.files && el.files[0]; el.value = ""; scanReceipt(f); return true; }
-      case "wal-cash": case "wal-wise": case "wal-plan": {
-        const n = num(v);
-        if (!(n >= 0 && n <= 1000000)) { toast("Digite um valor em dólar, de 0 para cima."); render(); return true; }
-        store.update(s => { const w = s.wallet[ui.who]; if (act === "wal-cash") w.cash = n; else if (act === "wal-wise") w.wise = n; else if (ENVS.some(e => e.id === el.dataset.env)) w.env[el.dataset.env] = n; });
-        render(); return true;
-      }
     }
     return prev.change ? prev.change.call(this, act, el) : false;
   };
   ex.submit = async function (name, form) {
+    if (name === "wal-cfg") {
+      const d = new FormData(form), vals = {};
+      for (const [k, v] of d.entries()) { const n = num(v); if (!(n >= 0 && n <= 1000000)) { toast("Digite valores em dólar, de 0 para cima."); return true; } vals[k] = n; }
+      store.update(s => { const w = s.wallet[ui.who]; if (vals.cash != null) w.cash = vals.cash; if (vals.wise != null) w.wise = vals.wise; ENVS.forEach(e => { if (vals["env-" + e.id] != null) w.env[e.id] = vals["env-" + e.id]; }); });
+      ui.adj = false; toast("Carteira de " + nameOf(ui.who) + " atualizada."); render(); window.scrollTo(0, 0); return true;
+    }
     if (name !== "wal-add") return prev.submit ? prev.submit.call(this, name, form) : false;
     const d = new FormData(form), amount = num(d.get("amount"));
     if (!(amount > 0 && amount <= 100000)) { toast("Digite o valor do gasto em dólar."); return true; }

@@ -780,3 +780,13 @@ textarea.field { min-height: 88px; resize: vertical; }
 .wal-empty { padding: 18px 16px; border: 1px dashed var(--line-2); border-radius: var(--r-lg); color: var(--muted); font-size: var(--t-sm); }
 .wal-more { width: 100%; margin-top: 8px; justify-content: center; }
 .wal-form2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.wal-cfg { padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.wal-form2 { gap: 10px 12px; }
+.wal-f { display: flex; flex-direction: column; gap: 4px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.wal-f .field { font-size: var(--t-lg); font-weight: 650; font-variant-numeric: tabular-nums; }
+.wal-free { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border-radius: var(--r-md); background: var(--salt); font-size: var(--t-sm); }
+.wal-free input { width: 20px; height: 20px; accent-color: var(--gulf); }
+.wal-sum { margin-top: 14px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sun-tint); color: var(--sun-ink); font-size: var(--t-sm); font-weight: 600; }
+.wal-sum:empty { display: none; }
+.wal-sum.is-ok { background: var(--ok-tint); color: var(--ok); }
+.wal-sum.is-over { background: var(--alert-tint); color: var(--alert); }
