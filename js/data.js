@@ -10,7 +10,7 @@
     arrive: { code: "MIA", city: "Miami", date: "2026-12-03", time: "04:55" },
     depart: { code: "MCO", city: "Orlando", date: "2026-12-12", time: "18:15" },
     travelers: 2,
-    budget: 6000,
+    budget: 6500,
     foodPerDay: 110,
     iphones: 2600,
     quota: 1000,
@@ -31,6 +31,23 @@
     orlando: { name: "Orlando e Kissimmee" },
     volta: { name: "Volta" }
   };
+
+  /* Carteira: envelopes do orçamento em dólar, agrupados em gastos do casal e pessoais. */
+  FT.ENV_GROUPS = [{ id: "viagem", name: "Viagem (casal)" }, { id: "leo", name: "Pessoal do Leo" }, { id: "camily", name: "Pessoal da Camily" }];
+  FT.ENVELOPES = [
+    { id: "celulares", name: "Celulares", group: "viagem", plan: 2400 },
+    { id: "comida", name: "Comida", group: "viagem", plan: 1000 },
+    { id: "carro", name: "Estacionamento e combustível", group: "viagem", plan: 300 },
+    { id: "margem", name: "Margem e imprevistos", group: "viagem", plan: 400 },
+    { id: "leo", name: "Roupas e compras do Leo", group: "leo", plan: 1200 },
+    { id: "camily", name: "Roupas e compras da Camily", group: "camily", plan: 1200 }
+  ];
+  FT.PAY_METHODS = [
+    { id: "wise", name: "Cartão da Wise", short: "Wise" },
+    { id: "dinheiro", name: "Dinheiro", short: "Dinheiro" },
+    { id: "cartao", name: "Cartão brasileiro", short: "Cartão brasileiro" }
+  ];
+  FT.WALLET_START = { cash: 3000, wise: 3500 };
 
   FT.EXPENSE_CATS = ["Alimentação", "Roupas", "Eletrônicos", "Transporte", "Parques", "Outros"];
   FT.CUSTOMS_CATS = ["Roupas", "Eletrônicos"];

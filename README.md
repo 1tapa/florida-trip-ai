@@ -82,3 +82,7 @@ Em vez de copiar e colar, o app gera um link (`.../#/entrar/...`) que já traz a
 ## Avisos no celular
 
 Ajustes → Avisos no celular liga notificações de **filas e atrações dos parques** (as que você escolher vigiar) e de **prazos do checklist**. O envio é feito por um Worker da Cloudflare em `worker/` (veja `worker/LEIAME.md`). No iPhone é preciso instalar o guia na Tela de Início antes.
+
+## Carteira
+
+Mais → Carteira guarda o orçamento da viagem em dólar, dividido em envelopes: gastos do casal (celulares, comida, estacionamento e combustível, margem) e pessoais (um para o Leo, outro para a Camily). Cada gasto lançado informa o envelope e a forma de pagamento (Wise, dinheiro ou cartão brasileiro), e a tela mostra quanto resta em cada envelope e em cada saldo. Gastos "fora do orçamento" ficam registrados sem descontar dos envelopes. Os valores e os gastos sincronizam entre os dois aparelhos.
