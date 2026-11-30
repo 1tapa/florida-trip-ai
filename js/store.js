@@ -157,8 +157,8 @@
     if (!isObj(raw)) return d;
     const s = d;
     if (isObj(raw.checks)) for (const k of Object.keys(raw.checks)) if (raw.checks[k] === true) s.checks[k] = true;
-    s.custom = arr(raw.custom).filter(x => isObj(x) && x.id && x.title && FT.CATS.some(c => c.id === x.cat)).slice(0, 300).map(x => ({
-      id: String(x.id), cat: x.cat, pri: ["e", "i", "o"].includes(x.pri) ? x.pri : "i", title: u.clamp(x.title, 160),
+    s.custom = arr(raw.custom).filter(x => isObj(x) && x.id && x.title).slice(0, 300).map(x => ({
+      id: String(x.id), cat: FT.CATS.some(c => c.id === x.cat) ? x.cat : "antes", /* áreas antigas caem em "Antes de fechar a mala" */ pri: ["e", "i", "o"].includes(x.pri) ? x.pri : "i", title: u.clamp(x.title, 160),
       detail: u.clamp(x.detail, 800), due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || "") ? x.due : "",
       day: Number.isInteger(x.day) && x.day >= 0 && x.day <= 13 ? x.day : 0, phase: ["pre", "magic", "uni", "trip", "volta"].includes(x.phase) ? x.phase : "", custom: true, ai: !!x.ai
     }));
@@ -244,7 +244,7 @@
       const ids = FT.LEGACY_CHECKS[text];
       if (ids) { if (oc["c" + i]) ids.forEach(id => { raw.checks[id] = true; }); return; }
       const m = /^([^:]{2,20}):\s*(.+)$/.exec(text);
-      const cat = (m && FT.LEGACY_PREFIX_CAT[m[1].trim().toUpperCase()]) || "docs";
+      const cat = (m && FT.LEGACY_PREFIX_CAT[m[1].trim().toUpperCase()]) || "antes";
       const id = "mig-" + i;
       raw.custom.push({ id, cat, pri: "i", title: (m ? m[2] : text), detail: "", due: "", day: 0 });
       if (oc["c" + i]) raw.checks[id] = true;

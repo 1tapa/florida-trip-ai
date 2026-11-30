@@ -159,7 +159,7 @@
 
   /* ---------- fases do checklist ---------- */
   const PHASES = [
-    { id: "pre", name: "Pré-viagem", intro: "Tudo o que resolver antes de embarcar. Dá para ver por prazo ou por área." },
+    { id: "pre", name: "Malas", intro: "O que levar, por área. Toque para marcar conforme for guardando." },
     { id: "magic", name: "Magic Kingdom", intro: "Ingresso, app e Lightning Lane antes de ir, e o que levar e conferir no dia 7." },
     { id: "uni", name: "Universal", intro: "Ingresso Park-to-Park, app e Express Pass antes de ir, e o que conferir no dia 9." },
     { id: "trip", name: "Na viagem", intro: "Chegada a Miami, rota para Kissimmee, Disney Springs, outlets e outros dias." },
@@ -244,7 +244,7 @@
       return head + `<div class="sheet empty">${ui.status === "pend" ? (all.length ? "Nada pendente nesta fase. Bom trabalho." : "Nenhum item nesta fase ainda.") : "Nenhum item com esses filtros."}</div>` + add;
     }
     if (ph === "pre" && ui.view === "cat") {
-      const open = ui.open || { docs: true };
+      const open = ui.open || { mao: true };
       return head + FT.CATS.map(c => {
         const allc = all.filter(i => i.cat === c.id);
         const list = items.filter(i => i.cat === c.id).sort(sortItems);
@@ -711,7 +711,7 @@
         break;
       }
       case "unhide-item": store.update(s => { if (s.hidden) delete s.hidden[el.dataset.id]; }); render({ keepScroll: true }); toast("Item de volta no checklist."); break;
-      case "cat-toggle": saveUI(ui => { ui.open = Object.assign({}, ui.open || { docs: true }); ui.open[el.dataset.id] = !ui.open[el.dataset.id]; }); render({ keepScroll: true }); break;
+      case "cat-toggle": saveUI(ui => { ui.open = Object.assign({}, ui.open || { mao: true }); ui.open[el.dataset.id] = !ui.open[el.dataset.id]; }); render({ keepScroll: true }); break;
       case "filter": recent = new Set(); saveUI(ui => { ui[el.dataset.k] = el.dataset.v; }); render({ keepScroll: true }); break;
       case "view-mode": recent = new Set(); saveUI(ui => { ui.view = el.dataset.v; }); render({ keepScroll: true }); break;
       case "phase": recent = new Set(); saveUI(ui => { ui.phase = el.dataset.v; }); render({ keepScroll: false }); window.scrollTo(0, 0); break;
