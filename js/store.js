@@ -48,7 +48,7 @@
     const env = {}; FT.ENVELOPES.forEach(e => { env[e.id] = e.plan; });
     return { cash: FT.WALLET_START.cash, wise: FT.WALLET_START.wise, env };
   }
-  function defaultWallet() { const w = {}; FT.WALLET_PEOPLE.forEach(p => { w[p.id] = personWallet(); }); return w; }
+  function defaultWallet() { const w = {}; FT.WALLET_PEOPLE.forEach(p => { w[p.id] = personWallet(); w[p.id].free = !!p.free; }); return w; }
   const LEGACY_ENV = { "Alimentação": "comida", "Eletrônicos": "celulares", "Transporte": "carro" };
   const money = (v, max) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? n : null; };
   const half = n => Math.round(n * 50) / 100;
@@ -72,6 +72,7 @@
     const c = money(src.cash, 1e6), w = money(src.wise, 1e6);
     if (c != null) t.cash = c;
     if (w != null) t.wise = w;
+    if (typeof src.free === "boolean") t.free = src.free;
     if (isObj(src.env)) for (const e of FT.ENVELOPES) { const n = money(src.env[e.id], 1e6); if (n != null) t.env[e.id] = n; }
   }
   FT.readWalletPerson = readPerson;
