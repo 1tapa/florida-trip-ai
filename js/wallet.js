@@ -8,7 +8,7 @@
   const ENVS = FT.ENVELOPES, PAYS = FT.PAY_METHODS, GROUPS = FT.ENV_GROUPS, PEOPLE = FT.WALLET_PEOPLE;
   const WHO_KEY = "floridaTripAI_walwho"; // qual carteira este aparelho abre primeiro
   const safe = fn => { try { return fn(); } catch (e) { return undefined; } };
-  const ui = { who: PEOPLE.some(p => p.id === safe(() => localStorage.getItem(WHO_KEY))) ? localStorage.getItem(WHO_KEY) : "leo", env: "comida", pay: "wise", filter: "", draft: null, scan: "" };
+  const ui = { who: PEOPLE.some(p => p.id === safe(() => localStorage.getItem(WHO_KEY))) ? localStorage.getItem(WHO_KEY) : "leo", env: "comida", pay: "wise", filter: "", all: false, draft: null, scan: "" };
 
   const usd = n => (n < 0 ? "− " : "") + "US$ " + Math.abs(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const usd0 = n => (n < 0 ? "− " : "") + "US$ " + Math.round(Math.abs(Number(n) || 0)).toLocaleString("pt-BR");
@@ -84,84 +84,107 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
   }
   FT.wallet = { totals, both, imageData, draftFromReceipt, scanReceipt };
 
-  function meter(spent, plan) {
+  /* Nomes curtos e ícone de cada tipo de gasto, para os botões de um toque. */
+  const SHORT = { celulares: ["Celular", "phone"], comida: ["Comida", "utensils"], carro: ["Carro", "car"], compras: ["Compras", "bag"], margem: ["Outros", "wallet"], fora: ["Fora", "key"] };
+  const PAY_ICON = { wise: "wallet", dinheiro: "dollar", cartao: "passport" };
+  const shortOf = id => (SHORT[id] || [id])[0];
+
+  function meter(spent, plan, cls2) {
     const pct = plan > 0 ? Math.min(100, Math.round(spent / plan * 100)) : (spent > 0 ? 100 : 0);
     const cls = spent > plan ? " meter__fill--over" : pct >= 80 ? " meter__fill--warn" : "";
-    return `<div class="meter" role="img" aria-label="${pct}% usado"><span class="meter__fill${cls}" style="width:${pct}%"></span></div>`;
+    return `<div class="meter${cls2 ? " " + cls2 : ""}" role="img" aria-label="${pct}% usado"><span class="meter__fill${cls}" style="width:${pct}%"></span></div>`;
   }
-  function envRow(e, t, w) {
+  /* Envelope: quanto resta em destaque, tocar filtra os gastos daquele tipo. */
+  function envTile(e, t, w) {
     const plan = w.env[e.id] || 0, sp = t.spentEnv[e.id], left = plan - sp;
-    return `<div style="padding:12px 0;border-top:1px solid var(--line,#e3eaeb)">
-      <div class="row row--between" style="gap:8px"><strong>${esc(e.name)}</strong><span class="small" style="${left < 0 ? "color:var(--alert);font-weight:600" : ""}">${left < 0 ? "passou " + usd0(-left) : "restam " + usd0(left)}</span></div>
-      <div style="margin:8px 0 6px">${meter(sp, plan)}</div>
-      <div class="row row--between small muted"><span>Gasto ${usd(sp)}</span><span>de ${usd0(plan)}</span></div></div>`;
+    return `<button class="wal-env${ui.filter === e.id ? " is-on" : ""}" type="button" data-act="wal-filter" data-v="${esc(e.id)}" aria-pressed="${ui.filter === e.id}">
+      <span class="wal-env__name">${icon(SHORT[e.id][1])} ${esc(shortOf(e.id))}</span>
+      <span class="wal-env__left${left < 0 ? " is-over" : ""}">${left < 0 ? "passou " + usd0(-left) : usd0(left)}</span>
+      ${meter(sp, plan)}
+      <span class="wal-env__of">de ${usd0(plan)}</span></button>`;
   }
-
-  function freeRow(e, t) {
-    return `<div class="row row--between" style="padding:12px 0;border-top:1px solid var(--line,#e3eaeb);gap:8px"><strong>${esc(e.name)}</strong><span class="small">${usd(t.spentEnv[e.id])}</span></div>`;
+  function freeTile(e, t) {
+    const sp = t.spentEnv[e.id];
+    return `<button class="wal-env${ui.filter === e.id ? " is-on" : ""}" type="button" data-act="wal-filter" data-v="${esc(e.id)}" aria-pressed="${ui.filter === e.id}">
+      <span class="wal-env__name">${icon(SHORT[e.id][1])} ${esc(shortOf(e.id))}</span>
+      <span class="wal-env__left${sp > 0 ? "" : " is-zero"}">${usd0(sp)}</span></button>`;
   }
+  const pick = (act, id, label, ic, on) => `<button class="wal-pick" type="button" data-act="${act}" data-v="${esc(id)}" aria-pressed="${on}">${ic ? icon(ic) : ""}${esc(label)}</button>`;
 
   function view() {
     const s = S(), who = ui.who, w = s.wallet[who], t = totals(s, who), all2 = both(s), nome = nameOf(who);
-    const diff = t.funds - t.plan, d = ui.draft;
-    const opt = (list, sel) => list.map(o => `<option value="${esc(o.id)}"${o.id === sel ? " selected" : ""}>${esc(o.name)}</option>`).join("");
-    const envOpts = GROUPS.map(g => `<optgroup label="${esc(g.name)}">${opt(ENVS.filter(e => e.group === g.id), ui.env)}</optgroup>`).join("") + `<optgroup label="Fora do orçamento">${opt([{ id: "fora", name: "Fora do orçamento (ferramentas, pedágio, mala)" }], ui.env)}</optgroup>`;
-    const groups = w.free ? `<section class="section"><div class="section__head"><h2 class="h-section">Onde foi gasto</h2><span class="small muted">${usd0(t.spent)}</span></div>
-        <div class="sheet" style="padding:0 16px">${ENVS.map(e => freeRow(e, t)).join("")}</div>
-        <p class="small muted" style="margin-top:8px">Saldo livre: os tipos de gasto são só para organizar, sem limite em cada um.</p></section>` : GROUPS.map(g => {
-      const list = ENVS.filter(e => e.group === g.id), gp = list.reduce((n, e) => n + (w.env[e.id] || 0), 0), gs = list.reduce((n, e) => n + t.spentEnv[e.id], 0);
-      return `<section class="section"><div class="section__head"><h2 class="h-section">${esc(g.name)}</h2><span class="small muted">${usd0(gs)} de ${usd0(gp)}</span></div>
-        <div class="sheet" style="padding:0 16px">${list.map(e => envRow(e, t, w)).join("")}</div></section>`;
-    }).join("");
-    const names = Object.assign({ fora: "Fora do orçamento" }, Object.fromEntries(ENVS.map(e => [e.id, e.name]))), payNames = Object.fromEntries(PAYS.map(p => [p.id, p.short]));
+    const diff = t.funds - t.plan, d = ui.draft, busy = ui.scan === "busy";
+    const names = Object.assign({ fora: "Fora do orçamento" }, Object.fromEntries(ENVS.map(e => [e.id, shortOf(e.id)]))), payNames = Object.fromEntries(PAYS.map(p => [p.id, p.short]));
     const mine = s.expenses.filter(x => x.who === who).sort((a, b) => (b.date || "").localeCompare(a.date || "") || String(b.id).localeCompare(String(a.id)));
-    const shown = ui.filter ? mine.filter(x => x.env === ui.filter) : mine;
-    const rows = shown.slice(0, 80).map(x => `<div class="row row--between" style="padding:10px 0;border-top:1px solid var(--line,#e3eaeb);gap:10px;align-items:flex-start">
-        <span class="small"><strong>${esc(x.name)}</strong><br><span class="muted">${esc([dm(x.date), names[x.env] || "", payNames[x.pay] || ""].filter(Boolean).join(" · "))}</span></span>
-        <span class="row" style="gap:6px;flex:none"><strong>${usd(x.amount)}</strong><button class="btn btn--quiet btn--sm" type="button" data-act="wal-del" data-id="${esc(x.id)}" aria-label="Apagar ${esc(x.name)}">${icon("trash")}</button></span></div>`).join("");
-    return `<header class="page-head"><h1 class="h-page">Carteira</h1><p class="lede">Uma carteira em dólar para cada um, com saldo e orçamento próprios. <a href="#/cambio">Converter um valor para reais</a></p></header>
-      <div class="btn-row" role="group" aria-label="De quem é a carteira" style="margin-bottom:12px">${PEOPLE.map(p => `<button class="btn ${p.id === who ? "btn--primary" : "btn--quiet"}" type="button" data-act="wal-who" data-who="${esc(p.id)}" aria-pressed="${p.id === who}">${esc(p.name)}</button>`).join("")}</div>
-      <p class="small muted" style="margin:-4px 0 12px">Este aparelho passa a abrir a Carteira e a lista de Compras de ${esc(nome)}.</p>
-      <section class="sheet sheet--pad">
-        <div class="row row--between" style="align-items:flex-end;gap:12px"><div><span class="small muted">Resta para ${esc(nome)}</span><div style="font-size:1.9rem;font-weight:700;line-height:1.1;${t.left < 0 ? "color:var(--alert)" : ""}">${usd(t.left)}</div></div><span class="small muted" style="text-align:right">Gasto ${usd0(t.spent)}<br>de ${usd0(t.plan)}</span></div>
-        <div style="margin:12px 0 14px">${meter(t.spent, t.plan)}</div>
-        <div class="row row--between small" style="gap:10px;flex-wrap:wrap"><span>${icon("dollar")} Dinheiro: <strong>${usd0(t.cashLeft)}</strong></span><span>${icon("wallet")} Wise: <strong>${usd0(t.wiseLeft)}</strong></span><span class="muted">Cartão brasileiro: ${usd0(t.spentPay.cartao)}</span></div>
-        <p class="small muted" style="margin-top:12px">Os dois juntos: restam ${usd0(all2.left)} de ${usd0(all2.plan)}.</p>
+    const shown = ui.filter ? mine.filter(x => x.env === ui.filter) : mine, cap = ui.all || ui.filter ? 80 : 5;
+    const rows = shown.slice(0, cap).map(x => `<li class="wal-row">
+        <span class="wal-row__ic">${icon((SHORT[x.env] || SHORT.margem)[1])}</span>
+        <span class="wal-row__txt"><strong>${esc(x.name)}</strong><span>${esc([dm(x.date), names[x.env] || "", payNames[x.pay] || ""].filter(Boolean).join(", "))}</span></span>
+        <strong class="wal-row__amt">${usd(x.amount)}</strong>
+        <button class="wal-row__del" type="button" data-act="wal-del" data-id="${esc(x.id)}" aria-label="Apagar ${esc(x.name)}">${icon("trash")}</button></li>`).join("");
+    const pills = [w.cash > 0 || t.spentPay.dinheiro > 0 ? `<span class="wal-pill">${icon("dollar")}Dinheiro <strong>${usd0(t.cashLeft)}</strong></span>` : "",
+      w.wise > 0 || t.spentPay.wise > 0 ? `<span class="wal-pill">${icon("wallet")}Wise <strong>${usd0(t.wiseLeft)}</strong></span>` : "",
+      t.spentPay.cartao > 0 ? `<span class="wal-pill wal-pill--quiet">Cartão BR <strong>${usd0(t.spentPay.cartao)}</strong></span>` : ""].join("");
+    const envs = w.free
+      ? `<section class="section"><div class="section__head"><h2 class="h-section">Onde foi gasto</h2><span class="small muted">${usd0(t.spent)}</span></div><div class="wal-grid">${ENVS.map(e => freeTile(e, t)).join("")}</div></section>`
+      : `<section class="section">${GROUPS.map(g => { const list = ENVS.filter(e => e.group === g.id); return `<h2 class="wal-group">${esc(g.name)}</h2><div class="wal-grid">${list.map(e => envTile(e, t, w)).join("")}</div>`; }).join("")}</section>`;
+    return `<header class="wal-head"><h1 class="h-page">Carteira</h1>
+        <div class="segmented" role="group" aria-label="De quem é a carteira">${PEOPLE.map(p => `<button type="button" data-act="wal-who" data-who="${esc(p.id)}" aria-pressed="${p.id === who}">${esc(p.name)}</button>`).join("")}</div></header>
+      <section class="wal-hero">
+        <span class="wal-hero__label">Resta para ${esc(nome)}</span>
+        <div class="wal-hero__num${t.left < 0 ? " is-over" : ""}">${usd(t.left)}</div>
+        ${meter(t.spent, t.plan, "meter--dark")}
+        <div class="wal-hero__sub"><span>Gasto ${usd0(t.spent)} de ${usd0(t.plan)}</span><span>Os dois juntos: ${usd0(all2.left)}</span></div>
+        ${pills ? `<div class="wal-pills">${pills}</div>` : ""}
       </section>
-      <section class="section"><div class="section__head"><h2 class="h-section">Lançar gasto de ${esc(nome)}</h2></div>
-        <form class="sheet sheet--pad" data-form="wal-add" autocomplete="off">
-          <div class="btn-row" style="margin-bottom:6px"><label class="btn" ${ui.scan === "busy" ? 'aria-disabled="true"' : ""}>${icon("note")} ${ui.scan === "busy" ? "Lendo o recibo…" : "Ler recibo com foto"}<input type="file" accept="image/*" capture="environment" data-act="wal-scan" hidden ${ui.scan === "busy" ? "disabled" : ""}></label>${d ? `<button class="btn btn--quiet" type="button" data-act="wal-clear">Limpar</button>` : ""}</div>
-          ${d ? `<p class="small" role="status" style="margin:6px 0 4px"><strong>Recibo lido.</strong> Confira os campos abaixo e toque em Lançar.${d.moeda !== "USD" ? ` <span style="color:var(--alert)">O recibo parece estar em ${esc(d.moeda)}: converta para dólar antes de lançar.</span>` : ""}</p>` : `<p class="small muted" style="margin:6px 0 4px">A foto é enviada à OpenAI com a sua chave do Concierge. Nada é lançado sem você confirmar.</p>`}
-          <label class="label" for="walAmt">Valor (US$)</label><input class="field" id="walAmt" name="amount" inputmode="decimal" placeholder="0,00" required value="${d ? esc(String(d.amount).replace(".", ",")) : ""}">
-          <label class="label" for="walName">O que foi</label><input class="field" id="walName" name="name" maxlength="80" placeholder="Ex.: almoço no Chick-fil-A" value="${d ? esc(d.name) : ""}">
-          <label class="label" for="walEnv">${w.free ? "Tipo de gasto" : "De qual parte do orçamento"}</label><select class="field" id="walEnv" name="env" data-act="wal-env">${envOpts}</select>
-          <label class="label" for="walPay">Pago com</label><select class="field" id="walPay" name="pay" data-act="wal-pay">${opt(PAYS, ui.pay)}</select>
-          <div class="btn-row" style="margin-top:14px"><button class="btn btn--primary" type="submit">${icon("plus")} Lançar</button></div>
-          <p class="small muted" style="margin-top:10px">Gasto dos dois, como um jantar? Lance metade em cada carteira, ou inteiro na de quem pagou.</p>
-        </form></section>
-      ${groups}
-      ${t.fora > 0 ? `<p class="small muted" style="margin-top:12px">Fora do orçamento: ${usd(t.fora)} (não desconta dos envelopes).</p>` : ""}
-      <section class="section"><div class="section__head"><h2 class="h-section">Gastos de ${esc(nome)}</h2><span class="small muted">${mine.length}</span></div>
-        <label class="label" for="walFilter" style="margin-top:0">Mostrar</label><select class="field" id="walFilter" data-act="wal-filter"><option value="">Todos</option>${opt(ENVS.concat([{ id: "fora", name: "Fora do orçamento" }]), ui.filter)}</select>
-        <div class="sheet" style="padding:0 16px;margin-top:10px">${rows || `<p class="small muted" style="padding:14px 0">Nenhum gasto lançado${ui.filter ? " nesta parte" : ""} ainda.</p>`}</div>
-        ${shown.length > 80 ? `<p class="small muted" style="margin-top:8px">Mostrando os 80 mais recentes de ${shown.length}.</p>` : ""}</section>
+      <form class="wal-add" data-form="wal-add" autocomplete="off" aria-label="Lançar gasto de ${esc(nome)}">
+        <div class="wal-add__top"><h2 class="wal-add__title">Lançar gasto de ${esc(nome)}</h2>
+          <label class="wal-scan"${busy ? ' aria-disabled="true"' : ""}>${icon("note")}${busy ? "Lendo o recibo…" : "Ler recibo"}<input type="file" accept="image/*" capture="environment" data-act="wal-scan" hidden${busy ? " disabled" : ""}></label></div>
+        ${d ? `<p class="wal-note" role="status"><strong>Recibo lido.</strong> Confira e toque em Lançar.${d.moeda !== "USD" ? ` <span class="is-over">Parece estar em ${esc(d.moeda)}: converta para dólar antes.</span>` : ""} <button class="wal-link" type="button" data-act="wal-clear">Limpar</button></p>` : ""}
+        <label class="wal-amt"><span>US$</span><input id="walAmt" name="amount" inputmode="decimal" placeholder="0,00" required aria-label="Valor em dólar" value="${d ? esc(String(d.amount).replace(".", ",")) : ""}"></label>
+        <input type="hidden" name="env" value="${esc(ui.env)}"><input type="hidden" name="pay" value="${esc(ui.pay)}">
+        <span class="wal-lbl">${w.free ? "Tipo de gasto" : "Sai de onde"}</span>
+        <div class="wal-picks" data-picks="env">${ENVS.map(e => pick("wal-env", e.id, shortOf(e.id), SHORT[e.id][1], ui.env === e.id)).join("")}${pick("wal-env", "fora", "Fora", "key", ui.env === "fora")}</div>
+        <span class="wal-lbl">Pago com</span>
+        <div class="wal-picks" data-picks="pay">${PAYS.map(p => pick("wal-pay", p.id, p.id === "cartao" ? "Cartão BR" : p.short, PAY_ICON[p.id], ui.pay === p.id)).join("")}</div>
+        <input class="field wal-desc" id="walName" name="name" maxlength="80" placeholder="O que foi (opcional)" aria-label="O que foi" value="${d ? esc(d.name) : ""}">
+        <button class="btn btn--sun wal-go" type="submit">${icon("plus")} Lançar</button>
+      </form>
+      ${envs}
+      ${t.fora > 0 ? `<p class="small muted" style="margin-top:10px">Fora do orçamento: ${usd(t.fora)} (ferramentas, pedágio, mala; não desconta do saldo).</p>` : ""}
+      <section class="section"><div class="section__head"><h2 class="h-section">Gastos de ${esc(nome)}</h2>${ui.filter ? `<button class="wal-link" type="button" data-act="wal-filter" data-v="">${esc(names[ui.filter])}: ver todos</button>` : `<span class="small muted">${mine.length}</span>`}</div>
+        ${rows ? `<ul class="wal-list">${rows}</ul>` : `<p class="wal-empty">Nenhum gasto${ui.filter ? " deste tipo" : ""} ainda. Digite o valor acima e toque em Lançar.</p>`}
+        ${shown.length > cap ? (cap === 5 ? `<button class="btn btn--quiet wal-more" type="button" data-act="wal-all">Ver os ${shown.length} gastos</button>` : `<p class="small muted" style="margin-top:8px">Mostrando os 80 mais recentes de ${shown.length}.</p>`) : ""}</section>
       <section class="section"><details class="alt"><summary>Ajustar saldo e orçamento de ${esc(nome)}${icon("chev-d")}</summary><div style="padding-bottom:14px">
         <label class="row" style="gap:10px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" data-act="wal-free" ${w.free ? "checked" : ""} style="margin-top:3px"><span><strong>Saldo livre</strong><br><span class="small muted">Sem dividir em envelopes: o limite é o saldo da carteira.</span></span></label>
         <p class="small muted">${w.free ? "" : diff === 0 ? "Os envelopes somam exatamente o saldo desta carteira. " : diff > 0 ? `Há ${usd0(diff)} no saldo sem envelope. ` : `Os envelopes passam ${usd0(-diff)} do saldo desta carteira. `}Somando as duas carteiras, o saldo inicial é de ${usd0(all2.funds)}.</p>
-        <label class="label" for="walCash">Dinheiro em espécie no início (US$)</label><input class="field" id="walCash" data-act="wal-cash" inputmode="decimal" value="${esc(String(w.cash))}">
-        <label class="label" for="walWise">Saldo da Wise no início (US$)</label><input class="field" id="walWise" data-act="wal-wise" inputmode="decimal" value="${esc(String(w.wise))}">
-        ${w.free ? "" : ENVS.map(e => `<label class="label" for="walE-${esc(e.id)}">${esc(e.name)} (US$)</label><input class="field" id="walE-${esc(e.id)}" data-act="wal-plan" data-env="${esc(e.id)}" inputmode="decimal" value="${esc(String(w.env[e.id] || 0))}">`).join("")}
+        <div class="wal-form2"><div><label class="label" for="walCash">Dinheiro no início</label><input class="field" id="walCash" data-act="wal-cash" inputmode="decimal" value="${esc(String(w.cash))}"></div>
+        <div><label class="label" for="walWise">Wise no início</label><input class="field" id="walWise" data-act="wal-wise" inputmode="decimal" value="${esc(String(w.wise))}"></div>
+        ${w.free ? "" : ENVS.map(e => `<div><label class="label" for="walE-${esc(e.id)}">${esc(shortOf(e.id))}</label><input class="field" id="walE-${esc(e.id)}" data-act="wal-plan" data-env="${esc(e.id)}" inputmode="decimal" value="${esc(String(w.env[e.id] || 0))}"></div>`).join("")}</div>
+        <p class="small muted" style="margin-top:12px">Valores em dólar. Este aparelho abre a Carteira e a lista de Compras de ${esc(nome)}. Gasto dos dois? Lance metade em cada carteira. A foto do recibo vai para a OpenAI com a chave do Concierge e nada é lançado sem você confirmar. <a href="#/cambio">Converter para reais</a></p>
       </div></details></section>`;
+  }
+
+  /* Troca o tipo ou a forma de pagamento sem redesenhar, para não apagar o valor digitado. */
+  function setPick(kind, v) {
+    ui[kind] = v;
+    const f = document.querySelector('[data-form="wal-add"]'); if (!f) return;
+    const h = f.querySelector(`[name=${kind}]`); if (h) h.value = v;
+    f.querySelectorAll(`[data-picks="${kind}"] .wal-pick`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
   }
 
   /* ---------- ações ---------- */
   const prev = { act: ex.act, change: ex.change, submit: ex.submit };
   ex.act = async function (act, el, ev) {
     if (act === "wal-who") {
-      if (PEOPLE.some(p => p.id === el.dataset.who)) { ui.who = el.dataset.who; ui.filter = ""; safe(() => localStorage.setItem(WHO_KEY, ui.who)); render(); }
+      if (PEOPLE.some(p => p.id === el.dataset.who)) { ui.who = el.dataset.who; ui.filter = ""; ui.all = false; safe(() => localStorage.setItem(WHO_KEY, ui.who)); render(); }
       return true;
     }
     if (act === "wal-free") { store.update(s => { s.wallet[ui.who].free = !!el.checked; }); render(); return true; }
+    if (act === "wal-env") { setPick("env", el.dataset.v); if (el.dataset.v === "fora") setPick("pay", "cartao"); return true; }
+    if (act === "wal-pay") { setPick("pay", el.dataset.v); return true; }
+    if (act === "wal-filter") { const v = el.dataset.v || ""; ui.filter = ui.filter === v ? "" : v; render(); return true; }
+    if (act === "wal-all") { ui.all = true; render(); return true; }
     if (act === "wal-clear") { ui.draft = null; ui.scan = ""; render(); return true; }
     if (act === "wal-del") {
       const id = el.dataset.id, x = S().expenses.find(e => e.id === id);
@@ -174,9 +197,6 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
     const v = el.value;
     switch (act) {
       case "wal-scan": { const f = el.files && el.files[0]; el.value = ""; scanReceipt(f); return true; }
-      case "wal-env": ui.env = v; if (v === "fora" && ui.pay !== "cartao") { ui.pay = "cartao"; render(); } return true;
-      case "wal-pay": ui.pay = v; return true;
-      case "wal-filter": ui.filter = v; render(); return true;
       case "wal-cash": case "wal-wise": case "wal-plan": {
         const n = num(v);
         if (!(n >= 0 && n <= 1000000)) { toast("Digite um valor em dólar, de 0 para cima."); render(); return true; }
