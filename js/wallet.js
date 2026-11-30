@@ -28,9 +28,10 @@
       if (x.env === "fora") fora += x.amount; else spentEnv[x.env] = (spentEnv[x.env] || 0) + x.amount;
       spentPay[x.pay] = (spentPay[x.pay] || 0) + x.amount;
     }
-    const plan = ENVS.reduce((n, e) => n + (w.env[e.id] || 0), 0);
+    /* Saldo livre: sem envelopes, o limite é o próprio saldo da carteira. */
+    const plan = w.free ? w.cash + w.wise : ENVS.reduce((n, e) => n + (w.env[e.id] || 0), 0);
     const spent = ENVS.reduce((n, e) => n + spentEnv[e.id], 0);
-    return { plan, spent, left: plan - spent, fora, spentEnv, spentPay, cashLeft: w.cash - spentPay.dinheiro, wiseLeft: w.wise - spentPay.wise, funds: w.cash + w.wise };
+    return { free: !!w.free, plan, spent, left: plan - spent, fora, spentEnv, spentPay, cashLeft: w.cash - spentPay.dinheiro, wiseLeft: w.wise - spentPay.wise, funds: w.cash + w.wise };
   }
   /** Soma das duas carteiras. */
   function both(s) {
@@ -96,12 +97,18 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
       <div class="row row--between small muted"><span>Gasto ${usd(sp)}</span><span>de ${usd0(plan)}</span></div></div>`;
   }
 
+  function freeRow(e, t) {
+    return `<div class="row row--between" style="padding:12px 0;border-top:1px solid var(--line,#e3eaeb);gap:8px"><strong>${esc(e.name)}</strong><span class="small">${usd(t.spentEnv[e.id])}</span></div>`;
+  }
+
   function view() {
     const s = S(), who = ui.who, w = s.wallet[who], t = totals(s, who), all2 = both(s), nome = nameOf(who);
     const diff = t.funds - t.plan, d = ui.draft;
     const opt = (list, sel) => list.map(o => `<option value="${esc(o.id)}"${o.id === sel ? " selected" : ""}>${esc(o.name)}</option>`).join("");
     const envOpts = GROUPS.map(g => `<optgroup label="${esc(g.name)}">${opt(ENVS.filter(e => e.group === g.id), ui.env)}</optgroup>`).join("") + `<optgroup label="Fora do orçamento">${opt([{ id: "fora", name: "Fora do orçamento (ferramentas, pedágio, mala)" }], ui.env)}</optgroup>`;
-    const groups = GROUPS.map(g => {
+    const groups = w.free ? `<section class="section"><div class="section__head"><h2 class="h-section">Onde foi gasto</h2><span class="small muted">${usd0(t.spent)}</span></div>
+        <div class="sheet" style="padding:0 16px">${ENVS.map(e => freeRow(e, t)).join("")}</div>
+        <p class="small muted" style="margin-top:8px">Saldo livre: os tipos de gasto são só para organizar, sem limite em cada um.</p></section>` : GROUPS.map(g => {
       const list = ENVS.filter(e => e.group === g.id), gp = list.reduce((n, e) => n + (w.env[e.id] || 0), 0), gs = list.reduce((n, e) => n + t.spentEnv[e.id], 0);
       return `<section class="section"><div class="section__head"><h2 class="h-section">${esc(g.name)}</h2><span class="small muted">${usd0(gs)} de ${usd0(gp)}</span></div>
         <div class="sheet" style="padding:0 16px">${list.map(e => envRow(e, t, w)).join("")}</div></section>`;
@@ -127,7 +134,7 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
           ${d ? `<p class="small" role="status" style="margin:6px 0 4px"><strong>Recibo lido.</strong> Confira os campos abaixo e toque em Lançar.${d.moeda !== "USD" ? ` <span style="color:var(--alert)">O recibo parece estar em ${esc(d.moeda)}: converta para dólar antes de lançar.</span>` : ""}</p>` : `<p class="small muted" style="margin:6px 0 4px">A foto é enviada à OpenAI com a sua chave do Concierge. Nada é lançado sem você confirmar.</p>`}
           <label class="label" for="walAmt">Valor (US$)</label><input class="field" id="walAmt" name="amount" inputmode="decimal" placeholder="0,00" required value="${d ? esc(String(d.amount).replace(".", ",")) : ""}">
           <label class="label" for="walName">O que foi</label><input class="field" id="walName" name="name" maxlength="80" placeholder="Ex.: almoço no Chick-fil-A" value="${d ? esc(d.name) : ""}">
-          <label class="label" for="walEnv">De qual parte do orçamento</label><select class="field" id="walEnv" name="env" data-act="wal-env">${envOpts}</select>
+          <label class="label" for="walEnv">${w.free ? "Tipo de gasto" : "De qual parte do orçamento"}</label><select class="field" id="walEnv" name="env" data-act="wal-env">${envOpts}</select>
           <label class="label" for="walPay">Pago com</label><select class="field" id="walPay" name="pay" data-act="wal-pay">${opt(PAYS, ui.pay)}</select>
           <div class="btn-row" style="margin-top:14px"><button class="btn btn--primary" type="submit">${icon("plus")} Lançar</button></div>
           <p class="small muted" style="margin-top:10px">Gasto dos dois, como um jantar? Lance metade em cada carteira, ou inteiro na de quem pagou.</p>
@@ -139,10 +146,11 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
         <div class="sheet" style="padding:0 16px;margin-top:10px">${rows || `<p class="small muted" style="padding:14px 0">Nenhum gasto lançado${ui.filter ? " nesta parte" : ""} ainda.</p>`}</div>
         ${shown.length > 80 ? `<p class="small muted" style="margin-top:8px">Mostrando os 80 mais recentes de ${shown.length}.</p>` : ""}</section>
       <section class="section"><details class="alt"><summary>Ajustar saldo e orçamento de ${esc(nome)}${icon("chev-d")}</summary><div style="padding-bottom:14px">
-        <p class="small muted">${diff === 0 ? "Os envelopes somam exatamente o saldo desta carteira." : diff > 0 ? `Há ${usd0(diff)} no saldo sem envelope.` : `Os envelopes passam ${usd0(-diff)} do saldo desta carteira.`} Somando as duas carteiras, o saldo inicial é de ${usd0(all2.funds)}.</p>
+        <label class="row" style="gap:10px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" data-act="wal-free" ${w.free ? "checked" : ""} style="margin-top:3px"><span><strong>Saldo livre</strong><br><span class="small muted">Sem dividir em envelopes: o limite é o saldo da carteira.</span></span></label>
+        <p class="small muted">${w.free ? "" : diff === 0 ? "Os envelopes somam exatamente o saldo desta carteira. " : diff > 0 ? `Há ${usd0(diff)} no saldo sem envelope. ` : `Os envelopes passam ${usd0(-diff)} do saldo desta carteira. `}Somando as duas carteiras, o saldo inicial é de ${usd0(all2.funds)}.</p>
         <label class="label" for="walCash">Dinheiro em espécie no início (US$)</label><input class="field" id="walCash" data-act="wal-cash" inputmode="decimal" value="${esc(String(w.cash))}">
         <label class="label" for="walWise">Saldo da Wise no início (US$)</label><input class="field" id="walWise" data-act="wal-wise" inputmode="decimal" value="${esc(String(w.wise))}">
-        ${ENVS.map(e => `<label class="label" for="walE-${esc(e.id)}">${esc(e.name)} (US$)</label><input class="field" id="walE-${esc(e.id)}" data-act="wal-plan" data-env="${esc(e.id)}" inputmode="decimal" value="${esc(String(w.env[e.id] || 0))}">`).join("")}
+        ${w.free ? "" : ENVS.map(e => `<label class="label" for="walE-${esc(e.id)}">${esc(e.name)} (US$)</label><input class="field" id="walE-${esc(e.id)}" data-act="wal-plan" data-env="${esc(e.id)}" inputmode="decimal" value="${esc(String(w.env[e.id] || 0))}">`).join("")}
       </div></details></section>`;
   }
 
@@ -153,6 +161,7 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
       if (PEOPLE.some(p => p.id === el.dataset.who)) { ui.who = el.dataset.who; ui.filter = ""; safe(() => localStorage.setItem(WHO_KEY, ui.who)); render(); }
       return true;
     }
+    if (act === "wal-free") { store.update(s => { s.wallet[ui.who].free = !!el.checked; }); render(); return true; }
     if (act === "wal-clear") { ui.draft = null; ui.scan = ""; render(); return true; }
     if (act === "wal-del") {
       const id = el.dataset.id, x = S().expenses.find(e => e.id === id);
@@ -188,7 +197,7 @@ Use o total final, não o subtotal. Se a foto não for um recibo ou o total não
     store.update(s => { s.expenses.push(item); });
     ui.env = item.env; ui.pay = item.pay; ui.draft = null; ui.scan = "";
     const t = totals(S(), ui.who);
-    toast(e ? `Lançado para ${nameOf(ui.who)}. ${e.name}: restam ${usd0((S().wallet[ui.who].env[e.id] || 0) - t.spentEnv[e.id])}.` : "Lançado fora do orçamento.");
+    toast(!e ? "Lançado fora do orçamento." : t.free ? `Lançado para ${nameOf(ui.who)}. Restam ${usd0(t.left)} na carteira.` : `Lançado para ${nameOf(ui.who)}. ${e.name}: restam ${usd0((S().wallet[ui.who].env[e.id] || 0) - t.spentEnv[e.id])}.`);
     render(); return true;
   };
 

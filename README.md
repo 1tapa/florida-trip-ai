@@ -85,6 +85,6 @@ Ajustes → Avisos no celular liga notificações de **filas e atrações dos pa
 
 ## Carteira
 
-A aba Carteira, na barra inferior, tem uma carteira em dólar para cada pessoa (Leonardo e Camily), com saldo próprio em dinheiro e na Wise e envelopes de orçamento: celular, comida, estacionamento e combustível, margem, e roupas e compras pessoais. Cada gasto lançado informa o envelope e a forma de pagamento, e a tela mostra quanto resta por envelope, por saldo e somando as duas carteiras. Gastos "fora do orçamento" ficam registrados sem descontar dos envelopes. O aparelho lembra de quem é, e abre a Carteira e a lista de Compras dessa pessoa. Tudo sincroniza entre os dois aparelhos.
+A aba Carteira, na barra inferior, tem uma carteira em dólar para cada pessoa (Leonardo e Camily), com saldo próprio em dinheiro e na Wise e envelopes de orçamento: celular, comida, estacionamento e combustível, margem, e roupas e compras pessoais. Cada gasto lançado informa o envelope e a forma de pagamento, e a tela mostra quanto resta por envelope, por saldo e somando as duas carteiras. Uma carteira pode ficar em "saldo livre", sem envelopes, com o saldo como único limite (a da Camily começa assim). Gastos "fora do orçamento" ficam registrados sem descontar dos envelopes. O aparelho lembra de quem é, e abre a Carteira e a lista de Compras dessa pessoa. Tudo sincroniza entre os dois aparelhos.
 
 "Ler recibo com foto" envia a foto à OpenAI, com a chave configurada no Concierge, e preenche valor, loja, envelope e data. Nada é lançado sem confirmação.

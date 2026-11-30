@@ -33,7 +33,7 @@
   };
 
   /* Carteira: uma para cada pessoa, com saldo próprio e envelopes em dólar. */
-  FT.WALLET_PEOPLE = [{ id: "leo", name: "Leonardo" }, { id: "camily", name: "Camily" }];
+  FT.WALLET_PEOPLE = [{ id: "leo", name: "Leonardo" }, { id: "camily", name: "Camily", free: true }]; // free: saldo livre, sem dividir em envelopes
   FT.ENV_GROUPS = [{ id: "viagem", name: "Gastos da viagem" }, { id: "pessoal", name: "Pessoal" }];
   FT.ENVELOPES = [
     { id: "celulares", name: "Celular", group: "viagem", plan: 1200 },
