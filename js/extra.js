@@ -648,10 +648,11 @@
   /* ---------- rotas e menus ---------- */
   Object.assign(ex.routes, {
     hoje: { title: "Hoje", tab: "inicio", fn: viewHoje },
-    cambio: { title: "Câmbio", tab: "cambio", fn: viewCambio },
+    cambio: { title: "Câmbio", tab: "mais", fn: viewCambio },
     parques: { title: "Guia do parque", tab: "mais", fn: viewParques }
   });
   ex.more = [
+    { id: "cambio", label: "Câmbio", icon: "dollar", text: "Quanto uma compra em dólar custa em reais" },
     { id: "parques", label: "Guia do parque", icon: "sun", text: "Plano do dia, ordem sugerida e filas ao vivo" }
   ];
   ex.rail = [{ id: "hoje", label: "Hoje", icon: "clock" }];

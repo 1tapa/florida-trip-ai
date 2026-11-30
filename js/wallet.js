@@ -59,7 +59,7 @@
     const rows = shown.slice(0, 80).map(x => `<div class="row row--between" style="padding:10px 0;border-top:1px solid var(--line,#e3eaeb);gap:10px;align-items:flex-start">
         <span class="small"><strong>${esc(x.name)}</strong><br><span class="muted">${esc([dm(x.date), names[x.env] || "", payNames[x.pay] || ""].filter(Boolean).join(" · "))}</span></span>
         <span class="row" style="gap:6px;flex:none"><strong>${usd(x.amount)}</strong><button class="btn btn--quiet btn--sm" type="button" data-act="wal-del" data-id="${esc(x.id)}" aria-label="Apagar ${esc(x.name)}">${icon("trash")}</button></span></div>`).join("");
-    return `<header class="page-head"><h1 class="h-page">Carteira</h1><p class="lede">O orçamento da viagem em dólar, separado entre gastos do casal e pessoais. Lance cada gasto e veja quanto ainda resta.</p></header>
+    return `<header class="page-head"><h1 class="h-page">Carteira</h1><p class="lede">O orçamento da viagem em dólar, separado entre gastos do casal e pessoais. Lance cada gasto e veja quanto ainda resta. <a href="#/cambio">Converter um valor para reais</a></p></header>
       <section class="sheet sheet--pad">
         <div class="row row--between" style="align-items:flex-end;gap:12px"><div><span class="small muted">Resta do orçamento</span><div style="font-size:1.9rem;font-weight:700;line-height:1.1;${t.left < 0 ? "color:var(--alert)" : ""}">${usd(t.left)}</div></div><span class="small muted" style="text-align:right">Gasto ${usd0(t.spent)}<br>de ${usd0(t.plan)}</span></div>
         <div style="margin:12px 0 14px">${meter(t.spent, t.plan)}</div>
@@ -127,6 +127,5 @@
     render(); return true;
   };
 
-  ex.routes.carteira = { title: "Carteira", tab: "mais", fn: view };
-  ex.more = [{ id: "carteira", label: "Carteira", icon: "wallet", text: "Orçamento em dólar, gastos do casal e pessoais, e quanto resta" }].concat(ex.more || []);
+  ex.routes.carteira = { title: "Carteira", tab: "carteira", fn: view };
 })();
