@@ -44,12 +44,37 @@
   /* ---------- estado ---------- */
   const DEFAULT_CAT_BUDGETS = { "Alimentação": 990, "Roupas": 1000, "Eletrônicos": 2600, "Transporte": 400, "Parques": 700, "Outros": 310 };
 
-  function defaultWallet() {
+  function personWallet() {
     const env = {}; FT.ENVELOPES.forEach(e => { env[e.id] = e.plan; });
     return { cash: FT.WALLET_START.cash, wise: FT.WALLET_START.wise, env };
   }
+  function defaultWallet() { const w = {}; FT.WALLET_PEOPLE.forEach(p => { w[p.id] = personWallet(); }); return w; }
   const LEGACY_ENV = { "Alimentação": "comida", "Eletrônicos": "celulares", "Transporte": "carro" };
   const money = (v, max) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? n : null; };
+  const half = n => Math.round(n * 50) / 100;
+  /** Lê a carteira salva. Aceita o formato antigo (uma carteira só para o casal) e divide meio a meio. */
+  function readWallet(raw, into) {
+    if (!isObj(raw)) return;
+    if (money(raw.cash, 1e6) != null || money(raw.wise, 1e6) != null) {
+      const c = money(raw.cash, 1e6), w = money(raw.wise, 1e6), env = isObj(raw.env) ? raw.env : {};
+      for (const p of FT.WALLET_PEOPLE) {
+        const t = into[p.id];
+        if (c != null) t.cash = half(c);
+        if (w != null) t.wise = half(w);
+        for (const e of FT.ENVELOPES) { const n = money(e.id === "compras" ? env[p.id] : env[e.id], 1e6); if (n != null) t.env[e.id] = e.id === "compras" ? n : half(n); }
+      }
+      return;
+    }
+    for (const p of FT.WALLET_PEOPLE) readPerson(raw[p.id], into[p.id]);
+  }
+  function readPerson(src, t) {
+    if (!isObj(src) || !t) return;
+    const c = money(src.cash, 1e6), w = money(src.wise, 1e6);
+    if (c != null) t.cash = c;
+    if (w != null) t.wise = w;
+    if (isObj(src.env)) for (const e of FT.ENVELOPES) { const n = money(src.env[e.id], 1e6); if (n != null) t.env[e.id] = n; }
+  }
+  FT.readWalletPerson = readPerson;
 
   function defaults() {
     return {
@@ -139,15 +164,11 @@
     s.expenses = arr(raw.expenses).filter(x => isObj(x) && Number.isFinite(Number(x.amount))).slice(0, 1000).map(x => ({
       id: String(x.id || u.uid()), name: u.clamp(x.name, 80) || "Despesa", amount: Number(x.amount),
       category: FT.EXPENSE_CATS.includes(x.category) ? x.category : "Outros", date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || "") ? x.date : "",
-      env: x.env === "fora" || FT.ENVELOPES.some(e => e.id === x.env) ? x.env : (LEGACY_ENV[x.category] || "margem"),
-      pay: FT.PAY_METHODS.some(p => p.id === x.pay) ? x.pay : "wise"
+      env: x.env === "fora" || FT.ENVELOPES.some(e => e.id === x.env) ? x.env : (x.env === "leo" || x.env === "camily" ? "compras" : (LEGACY_ENV[x.category] || "margem")),
+      pay: FT.PAY_METHODS.some(p => p.id === x.pay) ? x.pay : "wise",
+      who: FT.WALLET_PEOPLE.some(p => p.id === x.who) ? x.who : (x.env === "camily" ? "camily" : "leo")
     }));
-    if (isObj(raw.wallet)) {
-      const c = money(raw.wallet.cash, 1e6), w = money(raw.wallet.wise, 1e6);
-      if (c != null) s.wallet.cash = c;
-      if (w != null) s.wallet.wise = w;
-      if (isObj(raw.wallet.env)) for (const e of FT.ENVELOPES) { const n = money(raw.wallet.env[e.id], 1e6); if (n != null) s.wallet.env[e.id] = n; }
-    }
+    readWallet(raw.wallet, s.wallet);
     if (Number.isFinite(Number(raw.budget)) && Number(raw.budget) > 0) s.budget = Number(raw.budget);
     if (isObj(raw.catBudgets)) for (const c of FT.EXPENSE_CATS) if (Number.isFinite(Number(raw.catBudgets[c])) && Number(raw.catBudgets[c]) >= 0) s.catBudgets[c] = Number(raw.catBudgets[c]);
     if (Array.isArray(raw.shopping)) {

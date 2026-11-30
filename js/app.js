@@ -495,7 +495,8 @@
       <p class="small muted" style="margin-top:10px">Dados do InStockRadar, um site de terceiros. Antes de sair para a loja, confirme e reserve no site ou no app da Apple Store.</p></section>`;
   }
 
-  let shopWho = "leo";
+  /* Abre na lista de quem usa este aparelho (escolhido na Carteira). */
+  let shopWho = (() => { try { return localStorage.getItem("floridaTripAI_walwho") === "camily" ? "camily" : "leo"; } catch (e) { return "leo"; } })();
   function viewCompras() {
     const st = S(), who = shopWho === "camily" ? "camily" : "leo", name = who === "camily" ? "Camily" : "Leo";
     const of = w => st.shopping.filter(x => (x.who || "leo") === w);

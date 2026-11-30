@@ -32,22 +32,22 @@
     volta: { name: "Volta" }
   };
 
-  /* Carteira: envelopes do orçamento em dólar, agrupados em gastos do casal e pessoais. */
-  FT.ENV_GROUPS = [{ id: "viagem", name: "Viagem (casal)" }, { id: "leo", name: "Pessoal do Leo" }, { id: "camily", name: "Pessoal da Camily" }];
+  /* Carteira: uma para cada pessoa, com saldo próprio e envelopes em dólar. */
+  FT.WALLET_PEOPLE = [{ id: "leo", name: "Leonardo" }, { id: "camily", name: "Camily" }];
+  FT.ENV_GROUPS = [{ id: "viagem", name: "Gastos da viagem" }, { id: "pessoal", name: "Pessoal" }];
   FT.ENVELOPES = [
-    { id: "celulares", name: "Celulares", group: "viagem", plan: 2400 },
-    { id: "comida", name: "Comida", group: "viagem", plan: 1000 },
-    { id: "carro", name: "Estacionamento e combustível", group: "viagem", plan: 300 },
-    { id: "margem", name: "Margem e imprevistos", group: "viagem", plan: 400 },
-    { id: "leo", name: "Roupas e compras do Leo", group: "leo", plan: 1200 },
-    { id: "camily", name: "Roupas e compras da Camily", group: "camily", plan: 1200 }
+    { id: "celulares", name: "Celular", group: "viagem", plan: 1200 },
+    { id: "comida", name: "Comida", group: "viagem", plan: 500 },
+    { id: "carro", name: "Estacionamento e combustível", group: "viagem", plan: 150 },
+    { id: "margem", name: "Margem e imprevistos", group: "viagem", plan: 200 },
+    { id: "compras", name: "Roupas e compras pessoais", group: "pessoal", plan: 1200 }
   ];
   FT.PAY_METHODS = [
     { id: "wise", name: "Cartão da Wise", short: "Wise" },
     { id: "dinheiro", name: "Dinheiro", short: "Dinheiro" },
     { id: "cartao", name: "Cartão brasileiro", short: "Cartão brasileiro" }
   ];
-  FT.WALLET_START = { cash: 3000, wise: 3500 };
+  FT.WALLET_START = { cash: 1500, wise: 1750 };
 
   FT.EXPENSE_CATS = ["Alimentação", "Roupas", "Eletrônicos", "Transporte", "Parques", "Outros"];
   FT.CUSTOMS_CATS = ["Roupas", "Eletrônicos"];
