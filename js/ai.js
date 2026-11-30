@@ -520,5 +520,5 @@
     if (mode) FT.store.update(s => { s.ai.mode = mode; });
   }
 
-  FT.ai = { view, act, submit, send, apply, undo, prefill, setDraft(v) { draft = v; }, sanitizeProposal, parseJson, extractText, richText, fallbackPrompt, summaryContext, live, setBusy(v) { busy = v; } };
+  FT.ai = { call, AIError, view, act, submit, send, apply, undo, prefill, setDraft(v) { draft = v; }, sanitizeProposal, parseJson, extractText, richText, fallbackPrompt, summaryContext, live, setBusy(v) { busy = v; } };
 })();

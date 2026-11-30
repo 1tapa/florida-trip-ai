@@ -99,7 +99,7 @@
     for (const k of Object.keys(s.rideDone)) m["rdone:" + k] = true;
     for (const k of Object.keys(s.rideOrder)) m["rorder:" + k] = s.rideOrder[k];
     m.fx = s.fx;
-    m.wal = s.wallet;
+    for (const p of FT.WALLET_PEOPLE) m["wal:" + p.id] = s.wallet[p.id];
     return m;
   }
 
@@ -123,12 +123,7 @@
       case "ride": if (val) s.rides[id] = val; else delete s.rides[id]; break;
       case "rdone": if (val) s.rideDone[id] = true; else delete s.rideDone[id]; break;
       case "rorder": if (Array.isArray(val)) s.rideOrder[id] = val; else delete s.rideOrder[id]; break;
-      case "wal": if (val && typeof val === "object") {
-        const ok = v => Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1e6;
-        if (ok(val.cash)) s.wallet.cash = Number(val.cash);
-        if (ok(val.wise)) s.wallet.wise = Number(val.wise);
-        if (val.env && typeof val.env === "object") for (const e of FT.ENVELOPES) if (ok(val.env[e.id])) s.wallet.env[e.id] = Number(val.env[e.id]);
-      } break;
+      case "wal": if (id && s.wallet[id]) FT.readWalletPerson(val, s.wallet[id]); break; // a chave antiga "wal" (carteira única) é ignorada
       case "fx": if (val && typeof val === "object") s.fx = Object.assign({}, s.fx, val); break;
       case "plan": if (val && Array.isArray(val.days) && Array.isArray(val.plans)) { s.days = val.days; s.plans = val.plans; } else { s.days = null; s.plans = null; } break;
     }
