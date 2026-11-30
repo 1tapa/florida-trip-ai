@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2233">
+<title>Malas · Flórida</title>
+<meta property="og:title" content="Checklist das malas · Flórida">
+<meta property="og:description" content="Toque em cada item conforme for guardando. Fica salvo neste celular.">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face { font-family: "Marcellus"; src: url("fonts/marcellus-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --salt:#f5f7f6; --paper:#fff; --ink:#0b2233; --ink-2:#33495a; --muted:#586b78; --line:#d9e2e3; --gulf:#0f6b73; --mist:#e2eeee; --sun:#f2a71b; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--salt); color: var(--ink); font: 400 1rem/1.45 "Hanken Grotesk", -apple-system, "Segoe UI", system-ui, sans-serif; padding: 0 16px calc(40px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; -webkit-tap-highlight-color: transparent; }
+header { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: calc(14px + env(safe-area-inset-top)) 20px 14px; background: var(--ink); color: #fff; border-radius: 0 0 22px 22px; }
+h1 { font: 400 1.7rem/1.1 "Marcellus", Georgia, serif; }
+.count { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 4px; font-size: .875rem; color: #cfdde6; }
+.count strong { color: #fff; font-size: 1rem; }
+.bar { height: 8px; margin-top: 10px; border-radius: 99px; background: rgba(255,255,255,.16); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--sun); transition: width .25s; }
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 16px 0 4px; padding: 3px; border-radius: 12px; background: #e8eeef; }
+.who button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; font: 650 .875rem inherit; font-family: inherit; color: var(--ink-2); }
+.who button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(11,34,51,.16); }
+h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 8px; font: 400 1.25rem/1.2 "Marcellus", Georgia, serif; }
+h2 small { font: 600 .8125rem "Hanken Grotesk", sans-serif; color: var(--muted); }
+ul { list-style: none; padding: 0 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+li + li { border-top: 1px solid var(--line); }
+label { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; cursor: pointer; }
+input { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; margin: 0; border: 2px solid #b4c4c8; border-radius: 8px; background: var(--paper); display: grid; place-items: center; }
+input:checked { background: var(--gulf); border-color: var(--gulf); }
+input:checked::after { content: ""; width: 7px; height: 12px; margin-top: -3px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+label span { padding-top: 1px; }
+label small { display: block; color: var(--muted); font-size: .8125rem; }
+input:checked + span { color: #8a9aa5; text-decoration: line-through; }
+input:checked + span small { text-decoration: none; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.foot a, .foot button { flex: 1 1 140px; display: grid; place-items: center; min-height: 46px; padding: 0 14px; border: 1px solid #c6d3d5; border-radius: 12px; background: var(--paper); color: var(--ink); font: 650 .875rem inherit; font-family: inherit; text-decoration: none; }
+.foot .zap { background: var(--gulf); border-color: var(--gulf); color: #fff; }
+p.note { margin-top: 14px; font-size: .8125rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header><h1>Malas para a Flórida</h1>
+  <div class="count"><span id="who-label"></span><strong id="count"></strong></div>
+  <div class="bar"><span id="bar"></span></div></header>
+<div class="who" role="group" aria-label="De quem é a mala"><button type="button" data-who="leo">Leonardo</button><button type="button" data-who="camily">Camily</button></div>
+<main id="list"></main>
+<div class="foot"><a class="zap" id="zap" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><a href="./#/checklist">Abrir o app da viagem</a><button type="button" id="reset">Desmarcar tudo</button></div>
+<p class="note">As marcações ficam salvas neste celular, separadas para cada um. Ir leve e voltar cheio: vocês vão comprar roupas lá.</p>
+<script>
+(function () {
+  var DATA = [
+    ["Na mão, sempre com você", [
+      ["Passaporte com o visto americano"],
+      ["CNH física", "Obrigatória para retirar o carro", "leo"],
+      ["Cartão de crédito físico usado no aluguel", "A locadora exige o cartão do titular", "leo"],
+      ["Cartões da viagem", "Wise e o cartão brasileiro de reserva"],
+      ["Dólares em espécie", "Divididos entre os dois, nunca na mala despachada"],
+      ["Celular"],
+      ["Celulares antigos do trade-in", "Com backup feito no iCloud", "leo"],
+      ["Passagens, hotéis, carro, seguro e ingressos", "Impressos ou salvos offline"],
+      ["Print do chat da American sobre as malas", "", "leo"],
+      ["Caneta"]
+    ]],
+    ["Mochila de bordo", [
+      ["Carregador e cabos"],
+      ["Power bank", "Só pode ir na bagagem de mão"],
+      ["Adaptador de tomada padrão americano"],
+      ["Fones de ouvido"],
+      ["Moletom e meia", "O avião é frio"],
+      ["Uma troca de roupa", "Caso a mala atrase"],
+      ["Escova e pasta de dente"],
+      ["Remédios", "De uso contínuo na embalagem original, analgésico, antialérgico e enjoo"],
+      ["Líquidos até 100 ml no saquinho transparente"],
+      ["Notebook", "Se for levar", "leo"],
+      ["Garrafa de água vazia"]
+    ]],
+    ["Roupas", [
+      ["4 a 5 camisetas ou blusas"],
+      ["2 bermudas ou shorts"],
+      ["1 calça"],
+      ["1 casaco leve", "Manhãs e noites frias em Orlando"],
+      ["Roupa íntima e meias para 5 dias"],
+      ["Roupa de banho e chinelo"],
+      ["Tênis confortável já amaciado"],
+      ["Segundo par de calçado"],
+      ["Pijama"],
+      ["Boné e óculos de sol"],
+      ["Uma roupa mais arrumada", "Para um jantar"]
+    ]],
+    ["Higiene e parques", [
+      ["Protetor solar e protetor labial"],
+      ["Desodorante, lâmina e itens de banho"],
+      ["Maquiagem e itens de cabelo", "", "camily"],
+      ["Curativos para bolha no pé"],
+      ["Capa de chuva ou poncho"],
+      ["Mochila pequena ou pochete dos parques"],
+      ["Suporte de celular e cabo para o carro", "", "leo"]
+    ]],
+    ["Para a volta", [
+      ["Mala extra dobrável ou uma dentro da outra"],
+      ["Balança de mão", "Limite de 23 kg por mala", "leo"],
+      ["Cadeado TSA"],
+      ["Sacos para roupa suja"]
+    ]],
+    ["Antes de fechar a mala", [
+      ["Fotos dos documentos no celular e no e-mail"],
+      ["Aviso de viagem e limite dos cartões"],
+      ["Chip ou eSIM internacional ativado"],
+      ["Mapas offline de Miami e Orlando"],
+      ["Mala pesada e com etiqueta de nome"],
+      ["Tudo carregado: celular, power bank e fones"]
+    ]]
+  ];
+  var NAMES = { leo: "Leonardo", camily: "Camily" }, KEY = "floridaMalas_v1";
+  var st = { who: "leo", done: { leo: {}, camily: {} } };
+  try { var raw = JSON.parse(localStorage.getItem(KEY)); if (raw && raw.done) { st.who = NAMES[raw.who] ? raw.who : "leo"; st.done.leo = raw.done.leo || {}; st.done.camily = raw.done.camily || {}; } else { var w0 = localStorage.getItem("floridaTripAI_walwho"); if (NAMES[w0]) st.who = w0; } } catch (e) {}
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var list = document.getElementById("list");
+  function items(sec, si) { return sec[1].map(function (it, i) { return { id: si + "-" + i, it: it }; }).filter(function (x) { return !x.it[2] || x.it[2] === st.who; }); }
+  function draw() {
+    var d = st.done[st.who], total = 0, ok = 0, html = "";
+    DATA.forEach(function (sec, si) {
+      var its = items(sec, si), n = its.filter(function (x) { return d[x.id]; }).length; total += its.length; ok += n;
+      html += '<section><h2>' + esc(sec[0]) + ' <small>' + n + ' de ' + its.length + '</small></h2><ul>' + its.map(function (x) {
+        return '<li><label><input type="checkbox" data-id="' + x.id + '"' + (d[x.id] ? " checked" : "") + '><span>' + esc(x.it[0]) + (x.it[1] ? '<small>' + esc(x.it[1]) + '</small>' : '') + '</span></label></li>'; }).join("") + '</ul></section>';
+    });
+    list.innerHTML = html;
+    document.getElementById("who-label").textContent = "Mala de " + NAMES[st.who];
+    document.getElementById("count").textContent = ok === total ? "Tudo pronto" : ok + " de " + total;
+    document.getElementById("bar").style.width = (total ? Math.round(ok / total * 100) : 0) + "%";
+    [].forEach.call(document.querySelectorAll(".who button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.who === st.who)); });
+  }
+  list.addEventListener("change", function (ev) { var id = ev.target.dataset.id; if (!id) return; if (ev.target.checked) st.done[st.who][id] = 1; else delete st.done[st.who][id]; save(); var y = window.scrollY; draw(); window.scrollTo(0, y); });
+  document.querySelector(".who").addEventListener("click", function (ev) { var w = ev.target.dataset.who; if (NAMES[w]) { st.who = w; save(); draw(); } });
+  document.getElementById("reset").addEventListener("click", function () { if (!Object.keys(st.done[st.who]).length) return; if (this.dataset.sure) { st.done[st.who] = {}; save(); draw(); this.textContent = "Desmarcar tudo"; delete this.dataset.sure; } else { this.dataset.sure = "1"; this.textContent = "Toque de novo para confirmar"; } });
+  var url = location.href.split("#")[0].split("?")[0];
+  document.getElementById("zap").href = "https://wa.me/?text=" + encodeURIComponent("Checklist das malas para a Flórida: " + url);
+  draw();
+})();
+</script>
+</body>
+</html>
