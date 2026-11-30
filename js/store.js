@@ -44,11 +44,11 @@
   /* ---------- estado ---------- */
   const DEFAULT_CAT_BUDGETS = { "Alimentação": 990, "Roupas": 1000, "Eletrônicos": 2600, "Transporte": 400, "Parques": 700, "Outros": 310 };
 
-  function personWallet() {
-    const env = {}; FT.ENVELOPES.forEach(e => { env[e.id] = e.plan; });
-    return { cash: FT.WALLET_START.cash, wise: FT.WALLET_START.wise, env };
+  function personWallet(p) {
+    const env = {}; FT.ENVELOPES.forEach(e => { env[e.id] = p && p.env && p.env[e.id] != null ? p.env[e.id] : e.plan; });
+    return { cash: p && p.cash != null ? p.cash : FT.WALLET_START.cash, wise: p && p.wise != null ? p.wise : FT.WALLET_START.wise, env };
   }
-  function defaultWallet() { const w = {}; FT.WALLET_PEOPLE.forEach(p => { w[p.id] = personWallet(); w[p.id].free = !!p.free; }); return w; }
+  function defaultWallet() { const w = {}; FT.WALLET_PEOPLE.forEach(p => { w[p.id] = personWallet(p); w[p.id].free = !!p.free; }); return w; }
   const LEGACY_ENV = { "Alimentação": "comida", "Eletrônicos": "celulares", "Transporte": "carro" };
   const money = (v, max) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? n : null; };
   const half = n => Math.round(n * 50) / 100;
